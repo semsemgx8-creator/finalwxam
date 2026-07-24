@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>امتحان المسابقة الدراسية مهرجان اعدادي</title>
+    <style>
+        :root { --primary: #6c5ce7; }
+        
+        body { font-family: sans-serif; font-size: 18px; background: linear-gradient(135deg, #a8e063, #56ab2f); margin: 0; padding: 10px; display: flex; justify-content: center; min-height: 100vh; }
+        
+        #app { background: white; width: 100%; max-width: 450px; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        
+        h1 { color: var(--primary); text-align: center; font-size: 1.8rem; }
+        h2 { color: var(--primary); text-align: center; font-size: 1.5rem; line-height: 1.4; }
+        
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 1.2rem; font-family: inherit; }
+        
+        button { width: 100%; padding: 12px; margin: 5px 0; border: none; border-radius: 10px; background: var(--primary); color: white; font-size: 1.3rem; font-family: inherit; cursor: pointer; }
+        
+        .option { background: #f1f2f6; color: #2d3436; border: 2px solid #dfe6e9; font-size: 1.3rem; font-weight: bold; }
+        
+        .hidden { display: none; }
+        
+        #report { display: none; }
+        
+        #report-content{text-align:right;font-size:1rem;margin-top:10px;line-height:1.35;border:2px solid #000;padding:12px;background:#fff;color:#000;}
+        .report-item{margin:0 0 8px;padding:0 0 8px;border-bottom:1px solid #000;}
+        .choice-item{padding:2px 0;margin:2px 18px;border:none;background:none;color:#000;}
+        .correct-ans { background: transparent; color:#000; font-weight:bold; }
+        .wrong-ans { background: transparent; color:#000; font-weight:bold; }
+        
+        #final-score { text-align:center;font-weight:bold;font-size:1.3rem;line-height:1.8;color:#000;text-shadow:none; }
+
+        /* تنسيق الجملة التحذيرية */
+        .warning-msg {
+            text-align: center;
+            color: #d63031;
+            font-weight: bold;
+            font-size: 1rem;
+            margin-top: 15px;
+            padding: 8px;
+            background: #ffeaa7;
+            border-radius: 8px;
+            border: 1px dashed #fab1a0;
+        }
+
+        @media print {
+            body { background: white !important; }
+            #app { box-shadow: none; width: 100%; max-width: 100%; }
+            #result-screen { display: block !important; }
+            #start-screen, #quiz-screen, .no-print, .warning-msg { display: none !important; }
+            #report { display: block !important; }
+            * { color: black !important; }
+            .report-item{page-break-inside:avoid;break-inside:avoid;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #bbb;}
+            .choice-item{margin:2px 0;padding:4px 6px;}
+            #final-score{font-size:14px!important;line-height:1.3;margin-bottom:8px;}
+            #report-content{font-size:11px!important;line-height:1.2!important;}
+            .report-item{page-break-inside:avoid;break-inside:avoid;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid #bbb;}
+            .choice-item{font-size:10.5px;margin:1px 0;padding:2px 4px;}
+            @page{size:A4;margin:6mm;}.page-break{page-break-after:always;break-after:page;}
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="start-screen">
+        <h1> كنيسة الأنبا كاراس السائح بالنجوع (امتحان المسابقة الدراسية مهرجان اعدادي)</h1>
+        
+        <!-- حقل إدخال الرقم -->
+        <label for="usernumber" style="font-weight: bold; font-size: 1.1rem; color: #333;">رقم المشترك:</label>
+        <input type="number" id="usernumber" placeholder="اكتب رقمك (1 إلى 36)..." oninput="checkStudentNumber()">
+        
+        <!-- حقل إدخال الاسم -->
+        <label for="username" style="font-weight: bold; font-size: 1.1rem; color: #333;">اسم الطالب:</label>
+        <input type="text" id="username" placeholder="اكتب اسمك الثلاثي أو سيظهر تلقائياً...">
+        
+        <button onclick="startQuiz()">ابدأ المسابقة</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <h2 id="question">السؤال</h2>
+        <div id="options"></div>
+        <div style="display: flex; gap: 5px;">
+            <button onclick="changeQ(-1)">السابق</button>
+            <button onclick="changeQ(1)">التالي</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <h2 style="margin:0;color:#000">كنيسة الأنبا كاراس السائح بالنجوع (امتحان الدراسية اعدادى)</h2>
+            <button class="no-print" style="width:auto;padding:10px 18px;background:#00b894; font-size:1.1rem;" onclick="printReport()">🖨️ طباعة التقرير</button>
+        </div>
+        <p id="final-score"></p>
+        
+        <!-- الجملة التحذيرية المضافة -->
+        <div class="warning-msg">
+            ⚠️ لا تغلق البرنامج قبل ان تتأكد من طباعة التقرير 
+        </div>
+        
+        <div id="report">
+            <div id="report-content"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // قائمة المشتركين المستخرجة من ملف الكشف
+    const studentsData = {
+        1: "باخوم البطل",
+        2: "كاراس هانى",
+        3: "امير موريس",
+        4: "يسى يسرى",
+        5: "مينا جرجس",
+        6: "كاراس منصور",
+        7: "بيشوى مكرم",
+        8: "جولين سعيد",
+        9: "مريم نادر",
+        10: "مارتينا جندي",
+        11: "مريم صبري",
+        12: "ميرنا صبري",
+        13: "مارينا كرم",
+        14: "مريم ثروت",
+        15: "مارينا ناصر",
+        16: "يؤانا جرجس",
+        17: "يوليانا جرجس",
+        18: "مهرائيل رأفت",
+        19: "صباح عماد",
+        20: "ثاؤبستا اسعد",
+        21: "راحيل نشأت",
+        22: "هايدى نظيم",
+        23: "جاسي عاطي",
+        24: "مهرائيل عادل",
+        25: "ايفون سميح",
+        26: "مارينا سامح",
+        27: "مارتينا ميشيل",
+        28: "دميانة أنور",
+        29: "ملك عادل",
+        30: "نور نبيل",
+        31: "سارة سعيد",
+        32: "ساندى عماد",
+        33: "مارتينا عاطف",
+        34: "مارينا نشأت",
+        35: "ماريا وليد",
+        36: "مريم وليد"
+    };
+
+    function checkStudentNumber() {
+        const numInput = document.getElementById("usernumber").value.trim();
+        const nameInput = document.getElementById("username");
+        
+        if (numInput === "") {
+            nameInput.value = "";
+            nameInput.readOnly = false;
+            return;
+        }
+
+        const id = parseInt(numInput);
+        if (studentsData[id]) {
+            nameInput.value = studentsData[id];
+            nameInput.readOnly = false;
+        } else {
+            nameInput.value = "";
+            nameInput.readOnly = false;
+        }
+    }
+
+    const quizData = [
+        { q:"يستمد الصليب قوته وكرامته من:", a:["نوع الخشب المصنوع منه","شكل المسامير","شخص السيد المسيح","كونه أداة تعذيب"], correct:"شخص السيد المسيح" },
+        { q:"تعيد الكنيسة بعيد اكتشاف خشبة الصليب في:", a:["17 توت","10 برمهات","15 كيهك","21 طوبة"], correct:"10 برمهات" },
+        { q:"العلاقة بين المسيحية والصليب هي علاقة:", a:["انفصال تام","وجهان لعملة واحدة","تناقض في المعنى","علاقة مؤقتة"], correct:"وجهان لعملة واحدة" },
+        { q:"من مواصفات الفادى يجب ان يكون ...:", a:["إنساناً فقط","ملاكاً قوياً","غير محدود وبلا خطية","حكيماً من البشر"], correct:"غير محدود وبلا خطية" },
+        { q:" ... من أهداف التجارب التي يسمح بها الله «التنقية»، كما حدث مع:", a:["يوسف البار","أيوب البار","يعقوب","إبراهيم"], correct:"أيوب البار" },
+        { q:"السفر الذي يوضح الشرائع الخاصة بالكهنة والذبائح بالتفصيل هو:", a:["الخروج","التكوين","اللاويين","العدد"], correct:"اللاويين" },
+        { q:"ذبيحة كانت تُحرق بالكامل ولا يأكل منها أحد، رمزاً للطاعة المطلقة:", a:["ذبيحة المحرقة","ذبيحة السلامة","ذبيحة الخطية","ذبيحة الإثم"], correct:"ذبيحة المحرقة" },
+        { q:"في تقدمة القربان، يجب أن تخلو التقدمة تماماً من:", a:["الزيت والملح","الخمير والعسل","اللبان والدقيق","الملح والزيت"], correct:"الخمير والعسل" },
+        { q:"تشترط ذبيحة الإثم تقديم تعويض قدره:", a:["ضعف القيمة","نصف القيمة","الأصل + الخمس","ثلاثة أضعاف"], correct:"الأصل + الخمس" },
+        { q:"ذبيحة الخطية التي تُقدم عن كل الجماعة تكون:", a:["ثوراً (ذكر بقر)","كبشاً","تيس ماعز","حمامة"], correct:"ثوراً (ذكر بقر)" },
+        { q:"أول كلمة نطق بها الرب يسوع وهو على الصليب هي:", a:["أنا عطشان","يا أبتاه اغفر لهم","قد أكمل","اليوم تكون معي في الفردوس"], correct:"يا أبتاه اغفر لهم" },
+        { q:"«اليوم تكون معي في الفردوس» قيلت لـ:", a:["يوحنا الحبيب","بطرس الرسول","اللص اليمين","لونجينوس القائد"], correct:"اللص اليمين" },
+        { q:"تشير عبارة «أنا عطشان» إلى:", a:["الحاجة للماء","اشتياقه لخلاص النفوس","التعب الجسدي","شدة الحرارة"], correct:"اشتياقه لخلاص النفوس" },
+        { q:"بكلمة «يا امرأة هوذا ابنك» كان الرب يسوع:", a:["يوبخ العذراء","يرفض رعاية أمه","يسلم العذراء ليوحنا ويرسي مفهوم البنوة الروحية","يطلب المعونة"], correct:"يسلم العذراء ليوحنا ويرسي مفهوم البنوة الروحية" },
+        { q:"معنى كلمة «قد أكمل» هو:", a:["انتهت حياته","انتهت المقاومة","إتمام الفداء والنبوات بالكامل","توقف عن الكلام"], correct:"إتمام الفداء والنبوات بالكامل" },
+        { q:"تبدأ دورة الصليب في الكنيسة بالوقوف أمام:", a:["أيقونة العذراء","باب الهيكل","الباب البحري","اللقان"], correct:"باب الهيكل" },
+        { q:"في دورة الصليب، الصفة الأساسية التي نتذكرها عند أيقونة السيدة العذراء هي:", a:["الفقر","الغنى","الاتضاع","العلم"], correct:"الاتضاع" },
+        { q:"عدد محطات دورة الصليب هو:", a:["7 محطات","10 محطات","12 محطة","14 محطة"], correct:"12 محطة" },
+        { q:"طقس دورة الصليب يُصلى كم مرة في السنة ؟:", a:["2","7","3","5"], correct:"3" },
+        { q:"الاية (يعظُم انتصارنا بالذي احبنا) (رومية 8 : .....):", a:["37","25","5","20"], correct:"37" }
+    ];
+
+    let currentQ = 0, userAnswers = new Array(quizData.length).fill(null), userName = "", userNumber = "";
+
+    function startQuiz() {
+        userNumber = document.getElementById("usernumber").value.trim();
+        userName = document.getElementById("username").value.trim();
+        
+        if (!userName) { 
+            alert("من فضلك اكتب اسمك أو أدخل رقم مشترك صحيح"); 
+            return; 
+        }
+        
+        document.getElementById("start-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+        quizData.forEach(d => d.shuffled = [...d.a].sort(() => Math.random() - 0.5));
+        loadQuestion();
+    }
+
+    function printReport() {
+        const originalTitle = document.title;
+        document.title = (userNumber ? `[${userNumber}] ` : "") + userName; 
+        window.print();
+        document.title = originalTitle;
+    }
+
+    function loadQuestion() {
+        document.getElementById("question").innerText = (currentQ + 1) + "- " + quizData[currentQ].q;
+        const optionsDiv = document.getElementById("options");
+        optionsDiv.innerHTML = "";
+        quizData[currentQ].shuffled.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.className = "option";
+            btn.innerText = opt;
+
+            if (userAnswers[currentQ] === opt) {
+                btn.style.background = "#2ecc71";
+                btn.style.color = "#fff";
+                btn.style.borderColor = "#27ae60";
+            }
+
+            btn.onclick = () => {
+                userAnswers[currentQ] = opt;
+                loadQuestion();
+            };
+
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function changeQ(dir) {
+        if (dir === 1 && currentQ === quizData.length - 1) {
+            showResults();
+            return;
+        }
+
+        if (currentQ + dir >= 0 && currentQ + dir < quizData.length) {
+            currentQ += dir;
+            loadQuestion();
+        }
+    }
+
+    function showResults() {
+        let score = 0, wrong = 0, reportHTML = "";
+        quizData.forEach((d, i) => {
+            if (userAnswers[i] === d.correct) score++;
+            reportHTML += `<div class="report-item"><p><strong>س${i+1}: ${d.q}</strong></p>`;
+            if(userAnswers[i] === d.correct){
+                reportHTML += `<div class="choice-item correct-ans">✔ إجابة الطالب: ${d.correct}</div>`;
+            } else {
+                wrong++;
+                reportHTML += `<div class="choice-item wrong-ans">✘ إجابة الطالب: ${userAnswers[i]||'لم يجب'}</div><div class="choice-item correct-ans">✔ الإجابة الصحيحة: ${d.correct}</div>`;
+            }
+            reportHTML += `</div>`;
+            if((i+1)%10===0 && i<quizData.length-1){reportHTML+=`<div class="page-break"></div>`;}
+        });
+        document.getElementById("quiz-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.remove("hidden");
+        
+        let percentage = Math.round(score / quizData.length * 100);
+
+        document.getElementById('final-score').innerHTML = `
+            ${userNumber ? `رقم المشترك: <strong>${userNumber}</strong><br>` : ""}
+            اسم الطالب: <strong>${userName}</strong><br>
+            الدرجة: <strong>${score}</strong> من ${quizData.length} <br> 
+            نسبة النجاح: ${percentage}% <br> 
+            عدد الأخطاء: <strong>${wrong}</strong>
+        `;
+        
+        document.getElementById("report-content").innerHTML = reportHTML;
+
+        // إرسال البيانات بشكل مخفي إلى Formspree دون مغادرة الصفحة
+        const formData = new FormData();
+        formData.append("رقم_المشترك", userNumber || "بدون رقم");
+        formData.append("اسم_الطالب", userName);
+        formData.append("الدرجة", `${score} من ${quizData.length}`);
+        formData.append("النسبة", `${percentage}%`);
+        formData.append("عدد_الأخطاء", wrong);
+
+        fetch("https://formspree.io/f/meeygnvo", {
+            method: "POST",
+            body: formData,
+            headers: {
+                'Accept': 'application/json'
+            }
+        }).catch(error => console.error("Error sending data:", error));
+
+        // الانتظار لمدة 4 ثوانٍ بعد عرض النتيجة ثم فتح نافذة الطباعة/الحفظ تلقائياً
+        setTimeout(() => {
+            const originalTitle = document.title;
+            document.title = (userNumber ? `${userNumber}_` : "") + userName; 
+            window.print();
+            document.title = originalTitle;
+        }, 5000);
+    }
+</script>
+</body>
+</html>
